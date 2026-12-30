@@ -1,0 +1,60 @@
+name: Sadbhav Music Android Build
+
+on:
+workflow_dispatch:
+push:
+branches:
+- main
+paths:
+- '.github/workflows/setup.yml'
+- 'Sadbhav-Music-Project.zip'
+
+permissions:
+contents: write
+actions: read
+
+jobs:
+build:
+name: Extract and Build APK
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+
+  - name: Extract Android project
+    run: |
+      set -e
+      mkdir -p extracted
+      unzip -o Sadbhav-Music-Project.zip -d extracted
+      cp -a extracted/Sadbhav-Music/. .
+      rm -rf extracted
+
+  - name: Set up Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: Set up Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
+
+  - name: Build Android APK
+    run: gradle assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Sadbhav-Music-APK
+      path: app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
+
+  - name: Save extracted project
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      git add -A
+      git commit -m "Extract and build Sadbhav Music project" || true
+      git push
